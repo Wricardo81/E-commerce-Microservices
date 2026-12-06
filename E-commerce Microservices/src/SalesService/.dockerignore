@@ -1,0 +1,62 @@
+# E-commerce Microservices
+# Docker build context protection
+
+# Environment variables and local secrets
+**/.env
+**/.env.*
+**/secrets.json
+**/appsettings.Local.json
+**/appsettings.*.Local.json
+**/appsettings.Development.json
+
+# Private keys and certificates
+**/*.pem
+**/*.key
+**/*.pfx
+**/*.p12
+**/*.jks
+**/id_rsa
+**/id_ed25519
+
+# Version control
+**/.git
+**/.gitignore
+
+# .NET build artifacts
+**/bin
+**/obj
+**/artifacts
+**/TestResults
+**/coverage
+**/*.coverage
+**/*.coveragexml
+**/*.trx
+
+# IDE and local settings
+**/.vs
+**/.vscode
+**/.idea
+**/*.user
+**/*.suo
+
+# Local databases and backups
+**/*.db
+**/*.sqlite
+**/*.sqlite3
+**/*.mdf
+**/*.ldf
+**/*.bak
+**/*.dump
+
+# Logs and temporary files
+**/logs
+**/Logs
+**/*.log
+**/*.tmp
+**/*.temp
+**/*.swp
+
+# Operating system files
+**/.DS_Store
+**/Thumbs.db
+**/Desktop.ini

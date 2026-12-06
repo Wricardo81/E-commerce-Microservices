@@ -10,6 +10,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SalesService", "src\SalesSe
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ApiGateway", "src\ApiGateway\ApiGateway.csproj", "{967A9878-9005-C8B0-725C-1F34134168DB}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{1555F3E0-1ADA-48FD-9EE3-C8EFC9544151}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SalesService.Auth.Tests", "tests\SalesService.Auth.Tests\SalesService.Auth.Tests.csproj", "{EF5BDE6B-4DB5-41C4-894D-24174DC3015C}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -28,6 +32,10 @@ Global
 		{967A9878-9005-C8B0-725C-1F34134168DB}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{967A9878-9005-C8B0-725C-1F34134168DB}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{967A9878-9005-C8B0-725C-1F34134168DB}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EF5BDE6B-4DB5-41C4-894D-24174DC3015C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EF5BDE6B-4DB5-41C4-894D-24174DC3015C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EF5BDE6B-4DB5-41C4-894D-24174DC3015C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EF5BDE6B-4DB5-41C4-894D-24174DC3015C}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -36,6 +44,7 @@ Global
 		{2D79A018-DB75-074E-6820-11C3E7B043B3} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{7893039B-1459-61E8-84DF-F440814845D3} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{967A9878-9005-C8B0-725C-1F34134168DB} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{EF5BDE6B-4DB5-41C4-894D-24174DC3015C} = {1555F3E0-1ADA-48FD-9EE3-C8EFC9544151}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {42FA16C2-32F5-45D0-A93D-3337DAF307DE}

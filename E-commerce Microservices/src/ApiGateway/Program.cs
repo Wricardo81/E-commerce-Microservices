@@ -14,22 +14,74 @@ builder.Services.AddSwaggerGen(c =>
 });
 
 // Autenticação JWT (o gateway valida o token; serviços também validam)
-var key = builder.Configuration["Jwt:Key"] ?? throw new InvalidOperationException("Jwt:Key not configured");
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(opt =>
+var config = builder.Configuration;
+var services = builder.Services;
+
+var encodedKey = config["Jwt:Key"];
+var issuer = config["Jwt:Issuer"];
+var audience = config["Jwt:Audience"];
+
+if (string.IsNullOrWhiteSpace(encodedKey) ||
+    encodedKey.Length > 4096 ||
+    string.IsNullOrWhiteSpace(issuer) ||
+    string.IsNullOrWhiteSpace(audience) ||
+    issuer.Length > 256 ||
+    audience.Length > 256 ||
+    issuer != issuer.Trim() ||
+    audience != audience.Trim())
+{
+    throw new InvalidOperationException(
+        "JWT configuration is missing or invalid.");
+}
+
+byte[] keyBytes;
+
+try
+{
+    keyBytes = Convert.FromBase64String(encodedKey);
+}
+catch (FormatException)
+{
+    throw new InvalidOperationException(
+        "JWT signing key must use valid Base64.");
+}
+
+if (keyBytes.Length < 32 ||
+    Convert.ToBase64String(keyBytes) != encodedKey)
+{
+    throw new InvalidOperationException(
+        "JWT signing key must contain at least 32 bytes in canonical Base64.");
+}
+
+var signingKey = new SymmetricSecurityKey(keyBytes);
+
+services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
     {
-        opt.RequireHttpsMetadata = false;
-        opt.TokenValidationParameters = new TokenValidationParameters
+        options.RequireHttpsMetadata = true;
+        options.SaveToken = false;
+        options.IncludeErrorDetails = false;
+        options.MapInboundClaims = false;
+
+        options.TokenValidationParameters = new TokenValidationParameters
         {
-            ValidateIssuer = false,
-            ValidateAudience = false,
+            ValidateIssuer = true,
+            ValidIssuer = issuer,
+            ValidateAudience = true,
+            ValidAudience = audience,
+            IgnoreTrailingSlashWhenValidatingAudience = false,
             ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key)),
-            ClockSkew = TimeSpan.Zero
+            IssuerSigningKey = signingKey,
+            RequireSignedTokens = true,
+            RequireExpirationTime = true,
+            ValidateLifetime = true,
+            ValidAlgorithms = new[] { SecurityAlgorithms.HmacSha256 },
+            ClockSkew = TimeSpan.FromSeconds(30),
+            NameClaimType = "sub"
         };
     });
 
-builder.Services.AddAuthorization();
+services.AddAuthorization();
 
 // YARP
 builder.Services.AddReverseProxy().LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"));
@@ -45,21 +97,7 @@ app.MapGet("/", () => Results.Ok(new { gateway = "ok" }));
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapWhen(ctx => ctx.Request.Path.StartsWithSegments("/auth"), subApp =>
-{
-    subApp.MapReverseProxy();
-});
-
-app.MapWhen(ctx => !ctx.Request.Path.StartsWithSegments("/auth"), subApp =>
-{
-    subApp.Use(async (ctx, next) =>
-    {
-        if (!ctx.User.Identity?.IsAuthenticated ?? true)
-            ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
-        else
-            await next();
-    });
-    subApp.MapReverseProxy();
-});
+// Route authorization is configured in YARP.
+app.MapReverseProxy();
 
 app.Run();

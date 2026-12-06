@@ -1,0 +1,81 @@
+# ==========================================
+# Environment variables and local secrets
+# ==========================================
+
+.env
+.env.*
+!.env.example
+!.env.sample
+
+appsettings.Local.json
+appsettings.*.Local.json
+appsettings.Development.json
+secrets.json
+
+# ==========================================
+# Private keys and certificates
+# ==========================================
+
+*.pem
+*.key
+*.pfx
+*.p12
+*.jks
+id_rsa
+id_ed25519
+
+# ==========================================
+# .NET build artifacts
+# ==========================================
+
+[Bb]in/
+[Oo]bj/
+[Aa]rtifacts/
+[Dd]ebug/
+[Rr]elease/
+TestResults/
+coverage/
+*.coverage
+*.coveragexml
+*.trx
+
+# ==========================================
+# IDE and local user settings
+# ==========================================
+
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# ==========================================
+# Local databases and backups
+# ==========================================
+
+*.db
+*.sqlite
+*.sqlite3
+*.mdf
+*.ldf
+*.bak
+*.dump
+
+# ==========================================
+# Logs and temporary files
+# ==========================================
+
+[Ll]ogs/
+*.log
+*.tmp
+*.temp
+*.swp
+
+# ==========================================
+# Operating system files
+# ==========================================
+
+.DS_Store
+Thumbs.db
+Desktop.ini
