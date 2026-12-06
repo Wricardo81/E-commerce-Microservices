@@ -1,113 +1,41 @@
-🛒 E-commerce Microservices
+# E-commerce Microservices
 
-📌 Descrição
+A backend engineering portfolio project demonstrating inventory, sales, API routing, authentication and asynchronous messaging with C# and .NET 10 LTS.
 
-Este projeto implementa uma arquitetura de microserviços para gerenciamento de estoque e vendas em uma plataforma de e-commerce.
-A solução foi construída em .NET Core (C#), com autenticação via JWT, comunicação assíncrona usando RabbitMQ e acesso a dados com Entity Framework e banco relacional.
----
-🏗 Arquitetura
+```mermaid
+flowchart LR
+    Client --> Gateway[YARP Gateway]
+    Gateway --> Inventory
+    Gateway --> Sales
+    Sales --> Inventory
+    Sales -. Events .-> RabbitMQ
+    RabbitMQ -. Events .-> Inventory
+    Inventory --> SQL[(SQL Server)]
+    Sales --> SQL
+```
 
-O sistema é composto por três serviços principais:
+## Engineering highlights
 
-📦 Microserviço de Estoque
+- Five projects migrated to .NET 10 LTS.
+- Externalized credentials, Identity V3 password verification and hardened JWT validation.
+- Bounded authentication quotas and concurrent password verification controls.
+- Authenticated internal HTTP communication and loopback-only Gateway publication.
+- GitHub Actions workflow for builds, tests and dependency audits.
 
-# Cadastro de produtos (nome, descrição, preço, quantidade).
-# Consulta do catálogo e do estoque disponível.
-# Atualização de estoque após uma venda.
+## Quality evidence
 
-🛍 Microserviço de Vendas
+On 2026-12-06, an isolated Linux regression using SDK 10.0.404 passed **935/935 tests**. Five projects compiled with zero warnings or errors. NuGet reported no known vulnerabilities across the five projects at verification time. A separate Gateway harness passed 12 HTTP scenarios before migration. CI YAML and embedded scripts were validated locally; remote execution is pending.
 
-# Criação de pedidos (com validação de estoque).
-# Consulta de status dos pedidos.
-# Notificação ao serviço de estoque após a confirmação de venda.
+## Getting started
 
-🚪 API Gateway
+See the [technical guide](E-commerce%20Microservices/README.md), [test documentation](E-commerce%20Microservices/tests/README.md) and [password hash utility](E-commerce%20Microservices/tools/PasswordHashGenerator/README.md).
 
-# Ponto de entrada centralizado para todas as requisições.
-# Roteamento para os microserviços corretos.
+## Scope and limitations
 
-📨 RabbitMQ
+This is an educational portfolio implementation, not a production-ready platform. Full SQL Server and RabbitMQ integration, broader domain tests, distributed rate limiting, trusted proxy configuration and production deployment controls remain pending. Current-file sanitization does not erase Git history; rotate or revoke any previously exposed real or reused credentials.
 
-# Utilizado para comunicação assíncrona entre microserviços (notificação de venda e atualização de estoque).
+## Author
 
-🔑 Autenticação via JWT
+**Wildson Ricardo** — Computer Engineering student focused on backend engineering and distributed systems.
 
-# Garantia de que apenas usuários autenticados possam interagir com o sistema.
----
-⚙️ Tecnologias Utilizadas
-
-.NET Core 7+
-C#
-Entity Framework Core
-RabbitMQ
-API Gateway (Ocelot ou YARP)
-JWT Authentication
-SQL Server (ou outro banco relacional)
----
-🚀 Como Executar o Projeto
-
-1. Pré-requisitos
-
-.NET SDK
-Docker
-RabbitMQ
-SQL Server
-
-2. Clone o repositório
-git clone https://github.com/seu-usuario/ecommerce-microservices.git
-cd ecommerce-microservices
-
-3. Subir containers (Banco + RabbitMQ)
-docker-compose up -d
-
-4. Executar os microserviços
-cd src/EstoqueService
-dotnet run
-
-cd src/VendasService
-dotnet run
-
-cd src/ApiGateway
-dotnet run
-
-5. Testar no Postman
-
-Importe a coleção disponível no repositório:
-📂 microservices-ecommerce.postman_collection.json
----
-🧪 Testes
-
-Para rodar os testes unitários:
-
-dotnet test
-
-📌 Endpoints Principais
-
-🔑 Autenticação
-
-POST /auth/login → Gera token JWT
-
-📦 Estoque
-
-POST /estoque/produtos → Cadastrar produto
-GET /estoque/produtos → Listar produtos
-GET /estoque/produtos/{id} → Detalhar produto
-
-🛍 Vendas
-
-POST /vendas/pedidos → Criar pedido
-GET /vendas/pedidos → Consultar pedidos
-GET /vendas/pedidos/{id} → Status do pedido
----
-📊 Futuras Extensões
-
-Microserviço de Pagamentos
-Microserviço de Entregas
-Monitoramento com Prometheus + Grafana
----
-👨‍💻 Autor
-Ricardo Santos
-Github: Wricardo81
-Linkedin: https://www.linkedin.com/in/wildson-ricardo-0244841b8/
----
-Projeto desenvolvido como desafio técnico de arquitetura de microserviços em .NET Core.
+[GitHub](https://github.com/Wricardo81) · [LinkedIn](https://www.linkedin.com/in/wildson-ricardo/)

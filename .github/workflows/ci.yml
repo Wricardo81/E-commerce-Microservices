@@ -1,0 +1,215 @@
+name: .NET Continuous Integration
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  DOTNET_GENERATE_ASPNET_CERTIFICATE: 'false'
+
+jobs:
+  build-test-audit:
+    name: Build, test and audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Display SDK information
+        run: dotnet --info
+
+      - name: Restore solution and audit dependencies
+        run: |
+          dotnet restore \
+            "E-commerce Microservices/E-commerce Microservices.sln" \
+            --source https://api.nuget.org/v3/index.json \
+            --force-evaluate \
+            -p:NuGetAudit=true \
+            -p:NuGetAuditMode=all \
+            -p:NuGetAuditLevel=low \
+            -p:WarningsAsErrors="NU1900%3BNU1901%3BNU1902%3BNU1903%3BNU1904%3BNU1905"
+
+      - name: Restore password hash generator
+        run: |
+          dotnet restore \
+            "E-commerce Microservices/tools/PasswordHashGenerator/PasswordHashGenerator.csproj" \
+            --source https://api.nuget.org/v3/index.json \
+            --force-evaluate \
+            -p:NuGetAudit=true \
+            -p:NuGetAuditMode=all \
+            -p:NuGetAuditLevel=low \
+            -p:WarningsAsErrors="NU1900%3BNU1901%3BNU1902%3BNU1903%3BNU1904%3BNU1905"
+
+      - name: Build solution
+        run: |
+          dotnet build \
+            "E-commerce Microservices/E-commerce Microservices.sln" \
+            --configuration Release \
+            --no-restore \
+            --no-incremental \
+            -warnaserror
+
+      - name: Build password hash generator
+        run: |
+          dotnet build \
+            "E-commerce Microservices/tools/PasswordHashGenerator/PasswordHashGenerator.csproj" \
+            --configuration Release \
+            --no-restore \
+            --no-incremental \
+            -warnaserror
+
+      - name: Run automated regression tests
+        run: |
+          dotnet test \
+            "E-commerce Microservices/tests/SalesService.Auth.Tests/SalesService.Auth.Tests.csproj" \
+            --configuration Release \
+            --no-build \
+            --no-restore \
+            --results-directory "$GITHUB_WORKSPACE/test-results" \
+            --logger "trx;LogFileName=regression.trx" \
+            --logger "console;verbosity=minimal" \
+            --blame-hang-timeout 90s
+
+      - name: Verify regression results
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          import xml.etree.ElementTree as ET
+
+          report = pathlib.Path("test-results/regression.trx")
+
+          if not report.is_file():
+              raise SystemExit("Missing TRX report")
+
+          root = ET.parse(report).getroot()
+          counters = root.find(".//{*}ResultSummary/{*}Counters")
+
+          if counters is None:
+              raise SystemExit("Missing test counters")
+
+          total = int(counters.attrib["total"])
+          executed = int(counters.attrib["executed"])
+          passed = int(counters.attrib["passed"])
+          failed = int(counters.attrib["failed"])
+
+          results = root.findall(".//{*}UnitTestResult")
+
+          print(f"Total: {total}")
+          print(f"Executed: {executed}")
+          print(f"Passed: {passed}")
+          print(f"Failed: {failed}")
+
+          if total < 935:
+              raise SystemExit("Regression test baseline reduced")
+
+          if not (total == executed == passed == len(results)):
+              raise SystemExit("Incomplete regression results")
+
+          if failed != 0:
+              raise SystemExit("Regression failures detected")
+
+          if any(r.attrib.get("outcome") != "Passed" for r in results):
+              raise SystemExit("Non-passing test result detected")
+
+          names = [r.attrib.get("testName") for r in results]
+
+          if None in names or len(set(names)) != len(names):
+              raise SystemExit("Missing or duplicate test names")
+
+          print("Regression verification passed")
+          PY
+
+      - name: Audit all projects
+        run: |
+          mkdir -p audit-results
+
+          projects=(
+            "E-commerce Microservices/src/ApiGateway/ApiGateway.csproj"
+            "E-commerce Microservices/src/InventoryService/InventoryService.csproj"
+            "E-commerce Microservices/src/SalesService/SalesService.csproj"
+            "E-commerce Microservices/tests/SalesService.Auth.Tests/SalesService.Auth.Tests.csproj"
+            "E-commerce Microservices/tools/PasswordHashGenerator/PasswordHashGenerator.csproj"
+          )
+
+          for project in "${projects[@]}"; do
+            name="$(basename "$project" .csproj)"
+
+            dotnet list "$project" package \
+              --vulnerable \
+              --include-transitive \
+              --source https://api.nuget.org/v3/index.json \
+              --format json \
+              > "audit-results/$name.json"
+          done
+
+          python3 - <<'PY'
+          import json
+          import pathlib
+
+          reports = sorted(pathlib.Path("audit-results").glob("*.json"))
+
+          if len(reports) != 5:
+              raise SystemExit("Expected five dependency audit reports")
+
+          def inspect(value):
+              if isinstance(value, dict):
+                  for key, child in value.items():
+                      if key in ("problems", "vulnerabilities") and child:
+                          raise SystemExit(f"Dependency audit failure: {key}")
+                      inspect(child)
+              elif isinstance(value, list):
+                  for child in value:
+                      inspect(child)
+
+          for report in reports:
+              data = json.loads(report.read_text(encoding="utf-8-sig"))
+              projects = data.get("projects", [])
+
+              if len(projects) != 1:
+                  raise SystemExit(f"Invalid project audit: {report.name}")
+
+              expected = report.stem + ".csproj"
+              actual = pathlib.Path(projects[0].get("path", "")).name
+
+              if actual != expected:
+                  raise SystemExit(f"Unexpected project: {actual}")
+
+              inspect(data)
+              print(f"Audit passed: {report.name}")
+
+          print("All five dependency audits passed")
+          PY
+
+      - name: Upload test and dependency audit reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-reports
+          path: |
+            test-results/*.trx
+            audit-results/*.json
+          if-no-files-found: warn
+          retention-days: 14
